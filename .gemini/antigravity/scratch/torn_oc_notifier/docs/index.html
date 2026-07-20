@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OC Delay Tracker | Torn City Faction</title>
+  <meta name="description" content="Search and analyze Organized Crime delays in your Torn City faction. View which members delayed OCs, when, and why." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary:    #0a0b10;
+      --bg-secondary:  #111218;
+      --bg-card:       #16181f;
+      --bg-input:      #1c1e27;
+      --border:        rgba(255,255,255,0.07);
+      --border-glow:   rgba(99,102,241,0.4);
+
+      --accent:        #6366f1;
+      --accent-light:  #818cf8;
+      --accent-glow:   rgba(99,102,241,0.15);
+
+      --red:           #f43f5e;
+      --red-glow:      rgba(244,63,94,0.15);
+      --amber:         #f59e0b;
+      --amber-glow:    rgba(245,158,11,0.15);
+      --emerald:       #10b981;
+      --emerald-glow:  rgba(16,185,129,0.15);
+      --sky:           #0ea5e9;
+      --sky-glow:      rgba(14,165,233,0.15);
+
+      --text-primary:  #f1f5f9;
+      --text-muted:    #64748b;
+      --text-dim:      #475569;
+
+      --radius-sm:  6px;
+      --radius-md:  10px;
+      --radius-lg:  16px;
+      --radius-xl:  22px;
+
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Background grid ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99,102,241,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Radial glow blobs ─── */
+    .bg-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 { width: 600px; height: 600px; top: -200px; left: -200px; background: rgba(99,102,241,0.08); }
+    .blob-2 { width: 500px; height: 500px; bottom: -150px; right: -150px; background: rgba(244,63,94,0.07); }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ─── Header ─── */
+    header {
+      padding: 48px 0 32px;
+      text-align: center;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-glow);
+      border: 1px solid var(--border-glow);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-light);
+      margin-bottom: 20px;
+    }
+    .header-badge .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #f1f5f9 0%, var(--accent-light) 60%, var(--red) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 400;
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ─── Config bar ─── */
+    .config-bar {
+      margin-top: 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .config-bar label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .config-bar input[type="text"] {
+      flex: 1;
+      min-width: 260px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .config-bar input[type="text"]:focus { border-color: var(--accent); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(99,102,241,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(99,102,241,0.5); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ─── Status message ─── */
+    #status-msg {
+      text-align: center;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      min-height: 36px;
+    }
+    #status-msg.error { color: var(--red); }
+    #status-msg.success { color: var(--emerald); }
+
+    /* ─── Stat cards ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+    }
+    .stat-card.purple::before { background: linear-gradient(90deg, var(--accent), var(--accent-light)); }
+    .stat-card.red::before    { background: linear-gradient(90deg, var(--red), #fb7185); }
+    .stat-card.amber::before  { background: linear-gradient(90deg, var(--amber), #fcd34d); }
+    .stat-card.sky::before    { background: linear-gradient(90deg, var(--sky), #38bdf8); }
+
+    .stat-icon {
+      font-size: 22px;
+      margin-bottom: 12px;
+      display: block;
+    }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ─── Section title ─── */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title span.icon { font-size: 18px; }
+
+    /* ─── Controls bar ─── */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 10px 12px 10px 38px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+    }
+    .search-wrap input::placeholder { color: var(--text-dim); }
+
+    .filter-select {
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .filter-select:focus { border-color: var(--accent); }
+
+    .date-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .date-inputs input[type="date"] {
+      padding: 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      color-scheme: dark;
+      transition: border-color 0.2s;
+    }
+    .date-inputs input[type="date"]:focus { border-color: var(--accent); }
+    .date-sep { color: var(--text-dim); font-size: 12px; }
+
+    /* ─── Tabs ─── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(99,102,241,0.35);
+    }
+    .tab-btn:hover:not(.active) { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+
+    /* ─── Leaderboard ─── */
+    .leaderboard {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lb-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .lb-item:hover {
+      border-color: rgba(255,255,255,0.12);
+      background: #1c1e27;
+      transform: translateX(4px);
+    }
+    .lb-rank {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      width: 28px;
+      text-align: center;
+      color: var(--text-dim);
+    }
+    .lb-rank.gold   { color: #f59e0b; }
+    .lb-rank.silver { color: #94a3b8; }
+    .lb-rank.bronze { color: #b45309; }
+
+    .lb-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .lb-info { flex: 1; min-width: 0; }
+    .lb-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-name a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .lb-name a:hover { color: var(--accent-light); }
+    .lb-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .lb-reasons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .badge-hospital { background: var(--red-glow);   color: var(--red);     border: 1px solid rgba(244,63,94,0.2); }
+    .badge-traveling{ background: var(--sky-glow);   color: var(--sky);     border: 1px solid rgba(14,165,233,0.2); }
+    .badge-missing  { background: var(--amber-glow); color: var(--amber);   border: 1px solid rgba(245,158,11,0.2); }
+    .badge-other    { background: var(--accent-glow);color: var(--accent-light); border: 1px solid var(--border-glow); }
+
+    .lb-count {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .lb-count-num {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .lb-count-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .lb-bar-wrap {
+      width: 100px;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .lb-bar {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--red));
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* ─── OC table ─── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead th {
+      background: var(--bg-secondary);
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s;
+    }
+    thead th:hover { color: var(--text-primary); }
+    thead th .sort-icon { margin-left: 4px; opacity: 0.4; }
+    thead th.sorted .sort-icon { opacity: 1; color: var(--accent-light); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+    td {
+      padding: 14px 16px;
+      vertical-align: top;
+    }
+    td.oc-id {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-light);
+      font-size: 12px;
+    }
+    td.time-cell { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+    td.delay-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .delay-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--red-glow);
+      color: var(--red);
+      border: 1px solid rgba(244,63,94,0.2);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .members-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .member-entry {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .member-name-link {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .member-name-link:hover { color: var(--accent-light); }
+    .member-reason {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ─── Empty state ─── */
+    .empty-state {
+      text-align: center;
+      padding: 64px 24px;
+      color: var(--text-dim);
+    }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; display: block; }
+    .empty-state p { font-size: 14px; line-height: 1.6; max-width: 360px; margin: 0 auto; }
+
+    /* ─── Result count ─── */
+    .result-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+    .result-count strong { color: var(--text-primary); }
+
+    /* ─── Section spacing ─── */
+    .section { margin-top: 40px; }
+
+    /* ─── Spinner ─── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.1);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 640px) {
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .date-inputs  { flex-direction: column; }
+      .tabs         { width: 100%; }
+      .tab-btn      { flex: 1; text-align: center; }
+      .lb-bar-wrap  { display: none; }
+    }
+
+    /* ─── Fade-in ─── */
+    .fade-in {
+      animation: fadeIn 0.4s ease both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-badge"><span class="dot"></span> Live Data</div>
+      <h1>OC Delay Tracker</h1>
+      <p class="subtitle">Search and analyze Organized Crime delays. Find out who held up an OC, when, and why.</p>
+    </header>
+
+    <!-- Config: CSV URL -->
+    <div class="config-bar">
+      <label for="csv-url-input">📄 CSV URL</label>
+      <input
+        type="text"
+        id="csv-url-input"
+        placeholder="https://raw.githubusercontent.com/you/torn_oc_notifier/main/oc_delays.csv"
+        value=""
+      />
+      <button class="btn btn-primary" id="load-btn">
+        <span id="load-icon">⚡</span> Load Data
+      </button>
+    </div>
+    <div id="status-msg">Enter the raw GitHub URL of your <code>oc_delays.csv</code> and click Load Data.</div>
+
+    <!-- Stats -->
+    <div class="section">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card purple">
+          <span class="stat-icon">🗂️</span>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-label">Total Delayed OCs</div>
+        </div>
+        <div class="stat-card red">
+          <span class="stat-icon">👤</span>
+          <div class="stat-value" id="stat-members">—</div>
+          <div class="stat-label">Unique Delayers</div>
+        </div>
+        <div class="stat-card amber">
+          <span class="stat-icon">⏱️</span>
+          <div class="stat-value" id="stat-avg-delay">—</div>
+          <div class="stat-label">Avg Delay (min)</div>
+        </div>
+        <div class="stat-card sky">
+          <span class="stat-icon">📅</span>
+          <div class="stat-value" id="stat-date-range">—</div>
+          <div class="stat-label">Date Range</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="section">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tab-leaderboard" role="tab" aria-selected="true" onclick="switchTab('leaderboard')">🏆 Leaderboard</button>
+        <button class="tab-btn" id="tab-ocs" role="tab" aria-selected="false" onclick="switchTab('ocs')">📋 All OCs</button>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-input" placeholder="Search by name or ID…" oninput="applyFilters()" />
+        </div>
+        <div class="date-inputs">
+          <input type="date" id="date-from" onchange="applyFilters()" title="From date" />
+          <span class="date-sep">→</span>
+          <input type="date" id="date-to" onchange="applyFilters()" title="To date" />
+        </div>
+        <select class="filter-select" id="reason-filter" onchange="applyFilters()">
+          <option value="">All Reasons</option>
+          <option value="hospital">🏥 Hospital</option>
+          <option value="traveling">✈️ Traveling</option>
+          <option value="missing">🔴 Missing Item</option>
+          <option value="other">🔮 Other</option>
+        </select>
+        <span class="result-count" id="result-count"></span>
+      </div>
+
+      <!-- Leaderboard panel -->
+      <div id="panel-leaderboard">
+        <div class="section-title"><span class="icon">🏆</span> Most Delays by Member</div>
+        <div class="leaderboard" id="leaderboard-list">
+          <div class="empty-state">
+            <span class="icon">🔍</span>
+            <p>Load your <code>oc_delays.csv</code> above to see the leaderboard.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- All OCs panel (hidden by default) -->
+      <div id="panel-ocs" style="display:none;">
+        <div class="section-title"><span class="icon">📋</span> Delayed OC Log</div>
+        <div class="table-wrap">
+          <table id="oc-table">
+            <thead>
+              <tr>
+                <th onclick="sortTable('id')"   id="th-id">OC ID <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('ready')" id="th-ready">Expected Ready <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('exec')"  id="th-exec">Executed At <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('delay')" id="th-delay">Delay <span class="sort-icon">↕</span></th>
+                <th>Delaying Members</th>
+              </tr>
+            </thead>
+            <tbody id="oc-table-body">
+              <tr><td colspan="5">
+                <div class="empty-state">
+                  <span class="icon">🔍</span>
+                  <p>Load your CSV above to see the OC log.</p>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── State ──────────────────────────────────────────────────────────────
+    let allRows    = [];   // raw parsed rows
+    let memberMap  = {};   // tornId -> { name, id, delays: [{ocId, date, reason}] }
+    let currentTab = 'leaderboard';
+    let sortKey    = 'exec';
+    let sortDir    = -1; // -1 = desc
+
+    // ─── CSV loading ────────────────────────────────────────────────────────
+    function setStatus(msg, cls = '') {
+      const el = document.getElementById('status-msg');
+      el.innerHTML = msg;
+      el.className = cls;
+    }
+
+    document.getElementById('load-btn').addEventListener('click', loadCSV);
+    document.getElementById('csv-url-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') loadCSV();
+    });
+
+    // Try to auto-detect GitHub Pages repo URL and construct raw CSV path
+    (function autoFill() {
+      const host = location.hostname;
+      const path = location.pathname;
+      // e.g. username.github.io/repo/docs/index.html
+      if (host.endsWith('.github.io')) {
+        const parts = path.replace(/\/$/, '').split('/');
+        // parts[0] = '' (leading slash), parts[1] = repo name, rest = subpath
+        const user  = host.replace('.github.io', '');
+        const repo  = parts[1] || '';
+        if (repo) {
+          const rawUrl = `https://raw.githubusercontent.com/${user}/${repo}/main/oc_delays.csv`;
+          document.getElementById('csv-url-input').value = rawUrl;
+        }
+      }
+    })();
+
+    async function loadCSV() {
+      const url = document.getElementById('csv-url-input').value.trim();
+      if (!url) {
+        setStatus('⚠️ Please enter a CSV URL.', 'error');
+        return;
+      }
+      const btn  = document.getElementById('load-btn');
+      const icon = document.getElementById('load-icon');
+      icon.innerHTML = '<span class="spinner"></span>';
+      btn.disabled = true;
+      setStatus('Fetching data…');
+      try {
+        const resp = await fetch(url + '?nocache=' + Date.now());
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        const text = await resp.text();
+        parseCSV(text);
+        setStatus(`✅ Loaded ${allRows.length} records successfully.`, 'success');
+      } catch (err) {
+        setStatus(`❌ Failed to load CSV: ${err.message}. Make sure the URL is a raw GitHub URL and CORS is allowed (raw.githubusercontent.com works fine).`, 'error');
+      } finally {
+        icon.innerHTML = '⚡';
+        btn.disabled = false;
+      }
+    }
+
+    // ─── CSV parsing ─────────────────────────────────────────────────────────
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (lines.length < 2) { setStatus('⚠️ CSV appears empty or has no data rows.', 'error'); return; }
+      // Skip header (line 0)
+      allRows = [];
+      memberMap = {};
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const cols = parseCSVLine(line);
+        if (cols.length < 6) continue;
+
+        const ocId      = cols[0].trim();
+        const readyTs   = parseInt(cols[1], 10);
+        const readyUtc  = cols[2].trim();
+        const execTs    = parseInt(cols[3], 10);
+        const execUtc   = cols[4].trim();
+        const memberStr = cols[5].trim();
+
+        const delaySeconds = execTs - readyTs;
+        const members = parseMemberString(memberStr);
+
+        const row = { ocId, readyTs, readyUtc, execTs, execUtc, delaySeconds, members, rawMemberStr: memberStr };
+        allRows.push(row);
+
+        // Build member map
+        for (const m of members) {
+          if (!memberMap[m.tornId]) {
+            memberMap[m.tornId] = { name: m.name, tornId: m.tornId, delays: [] };
+          }
+          memberMap[m.tornId].delays.push({
+            ocId, date: new Date(execTs * 1000), reason: m.reason, reasonType: m.reasonType
+          });
+        }
+      }
+
+      updateStats();
+      applyFilters();
+    }
+
+    // Handles quoted CSV fields with internal commas
+    function parseCSVLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuote = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuote && line[i+1] === '"') { cur += '"'; i++; }
+          else inQuote = !inQuote;
+        } else if (ch === ',' && !inQuote) {
+          result.push(cur); cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    // Parse the delaying members string: "Name [ID] (reason); Name2 [ID2] (reason2)"
+    function parseMemberString(str) {
+      if (!str || str.startsWith('None')) return [];
+      // Split on "; " but not inside parentheses
+      const parts = splitOnSemicolon(str);
+      return parts.map(part => {
+        part = part.trim();
+        // Match: Name [ID] (reason)
+        const match = part.match(/^(.+?)\s*\[(\d+)\]\s*\((.+)\)$/);
+        if (match) {
+          const name   = match[1].trim();
+          const tornId = match[2];
+          const reason = match[3].trim();
+          return { name, tornId, reason, reasonType: classifyReason(reason) };
+        }
+        // Fallback: just return the whole string
+        return { name: part, tornId: '?', reason: '', reasonType: 'other' };
+      });
+    }
+
+    function splitOnSemicolon(str) {
+      const parts = [];
+      let depth = 0, cur = '';
+      for (const ch of str) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ';' && depth === 0) {
+          parts.push(cur.trim()); cur = ''; continue;
+        }
+        cur += ch;
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts;
+    }
+
+    function classifyReason(reason) {
+      const r = reason.toLowerCase();
+      if (r.includes('hospital'))      return 'hospital';
+      if (r.includes('traveling') || r.includes('travelling')) return 'traveling';
+      if (r.includes('missing item'))  return 'missing';
+      return 'other';
+    }
+
+    // ─── Stats ───────────────────────────────────────────────────────────────
+    function updateStats() {
+      const totalOCs = allRows.length;
+      const uniqueMembers = Object.keys(memberMap).length;
+
+      let totalDelay = 0, minTs = Infinity, maxTs = 0;
+      for (const r of allRows) {
+        totalDelay += r.delaySeconds;
+        if (r.execTs < minTs) minTs = r.execTs;
+        if (r.execTs > maxTs) maxTs = r.execTs;
+      }
+      const avgDelay = totalOCs ? Math.round(totalDelay / totalOCs / 60) : 0;
+
+      document.getElementById('stat-total').textContent   = totalOCs;
+      document.getElementById('stat-members').textContent = uniqueMembers;
+      document.getElementById('stat-avg-delay').textContent = avgDelay + ' min';
+
+      if (totalOCs > 0) {
+        const fmt = ts => new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        document.getElementById('stat-date-range').textContent = `${fmt(minTs)} – ${fmt(maxTs)}`;
+      } else {
+        document.getElementById('stat-date-range').textContent = '—';
+      }
+    }
+
+    // ─── Filters ─────────────────────────────────────────────────────────────
+    function applyFilters() {
+      const query      = document.getElementById('search-input').value.trim().toLowerCase();
+      const dateFrom   = document.getElementById('date-from').value;
+      const dateTo     = document.getElementById('date-to').value;
+      const reasonFilt = document.getElementById('reason-filter').value;
+
+      // Filter rows
+      let filtered = allRows.filter(row => {
+        // Search: check if any member matches query
+        if (query) {
+          const match = row.members.some(m =>
+            m.name.toLowerCase().includes(query) || m.tornId.includes(query)
+          ) || row.ocId.includes(query);
+          if (!match) return false;
+        }
+        // Date filter
+        if (dateFrom) {
+          const from = new Date(dateFrom + 'T00:00:00Z').getTime() / 1000;
+          if (row.execTs < from) return false;
+        }
+        if (dateTo) {
+          const to = new Date(dateTo + 'T23:59:59Z').getTime() / 1000;
+          if (row.execTs > to) return false;
+        }
+        // Reason filter
+        if (reasonFilt) {
+          const match = row.members.some(m => m.reasonType === reasonFilt);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      // Filter memberMap for leaderboard
+      let filteredMemberMap = {};
+      for (const row of filtered) {
+        for (const m of row.members) {
+          if (reasonFilt && m.reasonType !== reasonFilt) continue;
+          if (query && !m.name.toLowerCase().includes(query) && !m.tornId.includes(query)) continue;
+          if (!filteredMemberMap[m.tornId]) {
+            filteredMemberMap[m.tornId] = { name: m.name, tornId: m.tornId, delays: [] };
+          }
+          filteredMemberMap[m.tornId].delays.push({
+            ocId: row.ocId, date: new Date(row.execTs * 1000),
+            reason: m.reason, reasonType: m.reasonType
+          });
+        }
+      }
+
+      const count = currentTab === 'leaderboard'
+        ? Object.keys(filteredMemberMap).length
+        : filtered.length;
+      const label = currentTab === 'leaderboard' ? 'members' : 'OCs';
+      document.getElementById('result-count').innerHTML =
+        allRows.length ? `<strong>${count}</strong> ${label} shown` : '';
+
+      renderLeaderboard(filteredMemberMap);
+      renderTable(filtered, query);
+    }
+
+    // ─── Leaderboard ─────────────────────────────────────────────────────────
+    const AVATAR_COLORS = [
+      ['#6366f1','#4f46e5'], ['#f43f5e','#e11d48'], ['#0ea5e9','#0284c7'],
+      ['#10b981','#059669'], ['#f59e0b','#d97706'], ['#a855f7','#9333ea'],
+      ['#ec4899','#db2777'], ['#14b8a6','#0d9488']
+    ];
+
+    function getAvatarColors(index) {
+      return AVATAR_COLORS[index % AVATAR_COLORS.length];
+    }
+
+    function renderLeaderboard(map) {
+      const container = document.getElementById('leaderboard-list');
+      const members = Object.values(map).sort((a,b) => b.delays.length - a.delays.length);
+
+      if (!members.length) {
+        container.innerHTML = `<div class="empty-state fade-in">
+          <span class="icon">${allRows.length ? '🔍' : '📭'}</span>
+          <p>${allRows.length ? 'No members match your current filters.' : 'Load your <code>oc_delays.csv</code> above to see the leaderboard.'}</p>
+        </div>`;
+        return;
+      }
+
+      const maxCount = members[0].delays.length;
+
+      container.innerHTML = members.map((m, i) => {
+        const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+        const rankLabel = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`;
+        const colors    = getAvatarColors(i);
+        const initials  = m.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+
+        // Unique reason types
+        const reasonTypes = [...new Set(m.delays.map(d => d.reasonType))];
+        const reasonBadges = reasonTypes.map(r => {
+          const labels = { hospital: '🏥 Hospital', traveling: '✈️ Traveling', missing: '⚠️ Missing Item', other: '🔮 Other' };
+          const cls    = `badge badge-${r}`;
+          return `<span class="${cls}">${labels[r] || r}</span>`;
+        }).join('');
+
+        const barPct = Math.round((m.delays.length / maxCount) * 100);
+        const profileUrl = `https://www.torn.com/profiles.php?XID=${m.tornId}`;
+
+        return `<div class="lb-item fade-in" style="animation-delay:${Math.min(i*40,400)}ms">
+          <div class="lb-rank ${rankClass}">${rankLabel}</div>
+          <div class="lb-avatar" style="background:linear-gradient(135deg,${colors[0]},${colors[1]})">${initials}</div>
+          <div class="lb-info">
+            <div class="lb-name"><a href="${profileUrl}" target="_blank" rel="noopener">${escHtml(m.name)}</a></div>
+            <div class="lb-id">ID: ${m.tornId}</div>
+            <div class="lb-reasons">${reasonBadges}</div>
+          </div>
+          <div class="lb-count">
+            <div class="lb-count-num" style="color:${colors[0]}">${m.delays.length}</div>
+            <div class="lb-count-label">delay${m.delays.length !== 1 ? 's' : ''}</div>
+            <div class="lb-bar-wrap"><div class="lb-bar" style="width:${barPct}%"></div></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ─── Table ────────────────────────────────────────────────────────────────
+    function sortTable(key) {
+      if (sortKey === key) sortDir *= -1;
+      else { sortKey = key; sortDir = -1; }
+
+      // Update header classes
+      document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+      const thMap = { id: 'th-id', ready: 'th-ready', exec: 'th-exec', delay: 'th-delay' };
+      if (thMap[key]) document.getElementById(thMap[key]).classList.add('sorted');
+
+      applyFilters();
+    }
+
+    function renderTable(rows, query) {
+      const keyed = {
+        id:    r => r.ocId,
+        ready: r => r.readyTs,
+        exec:  r => r.execTs,
+        delay: r => r.delaySeconds
+      };
+      const sorted = [...rows].sort((a,b) => {
+        const fn = keyed[sortKey] || keyed.exec;
+        const av = fn(a), bv = fn(b);
+        return av < bv ? sortDir : av > bv ? -sortDir : 0;
+      });
+
+      const tbody = document.getElementById('oc-table-body');
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
+          <span class="icon">${allRows.length ? '🔍' : '📭'}</span>
+          <p>${allRows.length ? 'No OCs match your filters.' : 'Load your CSV above to see OC data.'}</p>
+        </div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map(row => {
+        const delaySec = row.delaySeconds;
+        const h = Math.floor(delaySec / 3600);
+        const m = Math.floor((delaySec % 3600) / 60);
+        const delayStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
+
+        const membersHtml = row.members.length === 0
+          ? `<span style="color:var(--text-dim);font-size:12px;">None (Leader delay)</span>`
+          : row.members.map(mem => {
+              const hl = query && (mem.name.toLowerCase().includes(query) || mem.tornId.includes(query));
+              const nameStyle = hl ? 'color:var(--accent-light)' : '';
+              const profileUrl = `https://www.torn.com/profiles.php?XID=${mem.tornId}`;
+              const badgeCls = `badge badge-${mem.reasonType}`;
+              const reasonLabels = { hospital: '🏥', traveling: '✈️', missing: '⚠️', other: '🔮' };
+              const icon = reasonLabels[mem.reasonType] || '🔮';
+              return `<div class="member-entry">
+                <a href="${profileUrl}" target="_blank" rel="noopener" class="member-name-link" style="${nameStyle}">${escHtml(mem.name)} [${mem.tornId}]</a>
+                <div class="member-reason">
+                  <span class="${badgeCls}">${icon} ${mem.reasonType}</span>
+                  <span>${escHtml(mem.reason)}</span>
+                </div>
+              </div>`;
+            }).join('');
+
+        return `<tr>
+          <td class="oc-id">#${escHtml(row.ocId)}</td>
+          <td class="time-cell">${escHtml(row.readyUtc)}</td>
+          <td class="time-cell">${escHtml(row.execUtc)}</td>
+          <td class="delay-cell"><span class="delay-pill">+${delayStr}</span></td>
+          <td><div class="members-cell">${membersHtml}</div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // ─── Tabs ─────────────────────────────────────────────────────────────────
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-leaderboard').classList.toggle('active', tab === 'leaderboard');
+      document.getElementById('tab-ocs').classList.toggle('active', tab === 'ocs');
+      document.getElementById('panel-leaderboard').style.display = tab === 'leaderboard' ? '' : 'none';
+      document.getElementById('panel-ocs').style.display         = tab === 'ocs'         ? '' : 'none';
+      applyFilters();
+    }
+
+    // ─── Utility ──────────────────────────────────────────────────────────────
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+  </script>
+</body>
+</html>
